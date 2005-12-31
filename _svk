@@ -1,0 +1,289 @@
+#compdef svk
+
+#  Copyright (C) 2005 intrigeri@boum.org - property is theft !
+#
+#  This program is free software; you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published by
+#  the Free Software Foundation; either version 2 of the License, or
+#  (at your option) any later version.
+#
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License along
+#  with this program; if not, write to the Free Software Foundation, Inc.,
+#  59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+
+# ,----
+# | NOTES
+# `----
+#
+#   - Tested on Debian GNU/Linux with SVK 1.04.
+#   - Every svk call takes time, since SVK is a Perl program. That's why tons of
+#     performance optimization is needed here. That's why (among various other
+#     reasons) this code is ugly. That's why it will become uglier and uglier...
+#     but faster and faster.
+#   - The following commands' completion is complete:
+#     add, cat, cleanup, commit, delete, help, info, list, propdel, propedit,
+#     propget, proplist, propset, resolved, revert, status, update.
+#
+# ,----
+# | TODO
+# `----
+#
+#   - Cache commands options in an global associative array. When SVK will be
+#     an old program in maintenance mode, we'll be able to hard-code them here.
+#   - The depotpath completion has to be written. Some caching system is needed.
+#   - Enhance the completion for the commands not listed above in the NOTES.
+#     
+
+_svk () {
+  local curcontext="$curcontext" state line expl ret=1 nomore=1
+  typeset -gH _cache_svk_list_patches_initialized
+
+  case "$words[2]" in
+    patch)
+      _arguments -C \
+	'1: :->cmds' \
+	'2: :->patch_cmds' \
+	'*:: :->args' && ret=0
+      ;;
+    propdel|propedit|propget)
+      _arguments -C \
+	'1: :->cmds' \
+	'2: :->propname' \
+	'*:: :->args' && ret=0
+      ;;
+    propset)
+      _arguments -C \
+	'1: :->cmds' \
+	'2: :->propname' \
+	'3: :->propval' \
+	'*:: :->args' && ret=0
+      ;;
+    *)
+      _arguments -C \
+	'(- *)--version[print client version information]' \
+	'1: :->cmds' \
+	'*:: :->args' && ret=0
+      ;;
+  esac
+
+  if [[ -n $state ]] && (( ! $+_svk_cmds )); then
+    typeset -gHA _svk_cmds
+    _svk_cmds=(
+      add ':add:'
+      admin ':admin:'
+      annotate ':annotate:ann:blame:praise:'
+      cat ':cat:'
+      checkout ':checkout:co:'
+      cleanup ':cleanup:'
+      cmerge ':cmerge:cm:'
+      commit ':commit:ci:'
+      copy ':copy:cp:'
+      delete ':delete:del:remove:rm:'
+      depotmap ':depotmap:depot:'
+      describe ':describe:desc:'
+      diff ':diff:di:'
+      help ':help:h:'
+      import ':import:'
+      info ':info:'
+      list ':list:ls:'
+      log ':log:'
+      merge ':merge:'
+      mirror ':mirror:mi:'
+      mkdir ':mkdir:'
+      move ':move:mv:ren:rename:'
+      patch ':patch:'
+      propdel ':propdel:pd:pdel:'
+      propedit ':propedit:pe:pedit:'
+      propget ':propget:pg:pget:'
+      proplist ':proplist:pl:plist:'
+      propset ':propset:ps:pset:'
+      pull ':pull:'
+      push ':push:'
+      resolved ':resolved:'
+      revert ':revert:'
+      smerge ':smerge:sm:'
+      status ':status:st:stat:'
+      switch ':switch:sw:'
+      sync ':sync:sy:'
+      update ':update:up:'
+      verify ':verify:'
+    )
+  fi
+
+  if [[ -n $state ]] && (( ! $+_svk_patch_cmds )); then
+    typeset -gHA _svk_patch_cmds
+    _svk_patch_cmds=(
+      '--ls' ':--ls:--list:'
+      '--cat' ':--cat:--view:'
+      '--regen' ':--regen:--regenerate:'
+      '--up' ':--up:--update:'
+      '--rm' ':--rm:--delete:'
+      '--apply' ':--apply:'
+    )
+  fi
+
+  case $state in
+
+    cmds)
+      _wanted commands expl 'svk command' _svk_commands && ret=0
+      ;;
+
+    patch_cmds)
+      _wanted commands expl 'svk patch command' _svk_patch_commands && ret=0
+      ;;
+
+    propname)
+      _svk_properties_names && ret=0
+      ;;
+
+    propval)
+      ret=0
+      ;;
+
+    args)
+      local args cmd
+      typeset -a args
+      cmd="${${(k)_svk_cmds[(R)*:$words[1]:*]}:-${(k)_svk_cmds[(i):$words[1]:]}}"
+
+      if (( $#cmd )); then
+	curcontext="${curcontext%:*:*}:svk-${cmd}:"
+
+	# avoid running 'svk help' to get options, for commands that have none.
+	# beware, future SVK releases could add options to these commands.
+	case "$cmd" in
+	  help|patch|verify)
+	    ;;
+	  *)
+          args=( ${=${${${${${${${${${${${(M)${(f)"$(svk help $cmd)"##*OPTIONS}:#* :*}%% #:*}/ arg/:arg:}/ ARG/:arg:}/ LEVEL/:level:}/ REV/:rev:}/ HOST/:host:}/ MESSAGE/:message:}/ FILENAME/:filename:}/ ENC/:enc:}/ NAME/:name:}/(#b)-([[:alpha:]]) \[--([a-z-]##)\](:(arg|level|rev|host|message|filename|enc|name):)#/(--$match[2])-$match[1]$match[3] (-$match[1])--$match[2]$match[3]} )
+	    ;;
+	esac
+
+        case $cmd in
+          help)
+            args+=('*::sub command:_svk_commands')
+	    ;;
+          add|cleanup|commit|resolved|revert|status|update|proplist)
+            args+=('*:file:_files')
+	    ;;
+	  admin|checkout|mirror|sync)
+	    args+=('*:depotpath:_svk_depotpaths')
+	    ;;
+	  annotate|cat|delete|diff|info|log|move|propdel|propedit|propget)
+            args+=('*: : _alternative "files:file:_files" "depotpaths:DEPOTPATH:_svk_depotpaths"')
+	    ;;
+	  cmerge|copy|depotmap|describe|import|list|merge|mkdir|pull|push|smerge|switch)
+	    args+=('*: : _alternative "directories:directory:_directories" "depotpaths:DEPOTPATH:_svk_depotpaths"')
+	    ;;
+	  patch)
+            patch_cmd="${${(k)_svk_patch_cmds[(R)*:$words[2]:*]}:-${(k)_svk_patch_cmds[(i):$words[2]:]}}"
+	    [[ "$patch_cmd" = '--ls' ]] || _svk_cache_list_patches
+	    case "$patch_cmd" in
+	      --ls)
+	      	nomore=0
+	      	;;
+	      --apply)
+		if [[ ${_cache_svk_list_patches[(i)$words[3]]} \
+		  -le $#_cache_svk_list_patches ]]
+		then
+		  args+=('*: : _alternative "files:file:_files" "depotpaths:DEPOTPATH:_svk_depotpaths"')
+		else
+		  args+=('*:patch:_svk_list_patches')
+		fi
+		;;
+	      --cat|--regen|--up|--rm)
+		if [[ ${_cache_svk_list_patches[(i)$words[3]]} \
+		  -le $#_cache_svk_list_patches ]]
+		then
+		  nomore=0
+		else
+		  args+=('*:patch:_svk_list_patches')
+		fi
+		;;
+	      *)
+		args+=('*:patch:_svk_list_patches')
+	      	;;
+	    esac
+	    ;;
+          *)
+            args+=('*: : _alternative "files:file:_files" "depotpaths:DEPOTPATH:_svk_depotpaths"')
+	    ;;
+        esac
+
+	if [[ $nomore -ne 0 ]]; then
+	  _arguments "$args[@]" && ret=0
+	else
+	  _message "no more arguments"
+	fi
+
+      else
+        _message "unknown svk command: $words[1]"
+      fi
+      ;;
+  esac
+  return ret
+}
+
+(( $+functions[_svk_commands] )) ||
+_svk_commands() {
+  compadd "$@" -k _svk_cmds || compadd "$@" ${(s.:.)_svk_cmds}
+}
+
+
+(( $+functions[_svk_depotpaths] )) ||
+_svk_depotpaths() {
+  local expl
+  if [[ -prefix *: ]]; then
+    _urls
+  else
+    compset -S '[^:]*'
+    _wanted depotpath-schemas expl 'depotpath schema' compadd -S '' - \
+      // http:// https:// svn:// svn+ssh://
+  fi
+}
+
+(( $+functions[_svk_properties_names] )) ||
+_svk_properties_names() {
+  local expl
+  compset -S '[^:]*'
+  _wanted property-schemas expl 'property name' compadd - \
+    svn:executable svn:mime-type svn:ignore svn:keywords svn:eol-style \
+    svn:externals svn:special
+}
+
+(( $+functions[_svk_patch_commands] )) ||
+_svk_patch_commands() {
+  compadd "$@" -k _svk_patch_cmds || compadd "$@" ${(s.:.)_svk_patch_cmds}
+}
+
+(( $+functions[_svk_cache_list_patches] )) ||
+_svk_cache_list_patches() {
+  if [[ "$_cache_svk_list_patches_initialized" != true ]]; then
+    typeset -ga _cache_svk_list_patches
+    _cache_svk_list_patches=(${$(svk patch --list)%@*})
+    _cache_svk_list_patches_initialized=true
+  fi
+}
+
+(( $+functions[_svk_list_patches] )) ||
+_svk_list_patches() {
+  local expl
+  _wanted patches expl 'patch' compadd -S '' $_cache_svk_list_patches[@]
+}
+
+# # FIXME
+# (( $+functions[_svk_listfiles] )) ||
+# _svk_listfiles() {
+#    set -A reply $(svk ls -f `echo $1 | perl -lpe 's/[^\/]+$//'` )
+# }
+
+_svk "$@"
+
+# Local Variables:
+# mode:sh
+# sh-basic-offset: 2
+# End:
