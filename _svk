@@ -20,6 +20,7 @@
 # | NOTES
 # `----
 #
+#   - SVN version: $Id: _svk 2 2006-01-01 19:09:35Z intrigeri $
 #   - Tested on Debian GNU/Linux with SVK 1.04.
 #   - Every svk call takes time, since SVK is a Perl program. That's why tons of
 #     performance optimization is needed here. That's why (among various other
