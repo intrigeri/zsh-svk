@@ -20,7 +20,7 @@
 # | NOTES
 # `----
 #
-#   - SVN version: $Id: _svk 10 2006-01-06 20:18:04Z intrigeri $
+#   - SVN version: $Id: _svk 11 2006-01-06 20:18:13Z intrigeri $
 #   - Tested on Debian GNU/Linux with SVK 1.06. Should work with SVK 1.04 too.
 #   - Every svk / svk-complete.pl call takes time, since they are Perl programs.
 #     That's why they are avoided when possible: performance optimization.
@@ -29,14 +29,14 @@
 #     propget, proplist, propset, resolved, revert, status, update.
 #   - The commands list is hard-coded, but their options are found at runtime
 #     with 'svk help'.
+#   - The depotpath completion uses svk-complete.pl, that's why it is slow.
+#     There is still a rudimentary completion when svk-complete.pl can not be
+#     found.
 #
 # ,----
 # | TODO
 # `----
 #
-#   - The depotpath completion has to be written, using svk-complete.pl. There
-#     still should be minimal support for the case where svk-complete.pl can not
-#     be found.
 #   - Enhance the completion for the commands not listed above in the NOTES.
 #   - To be clean, svk-complete.pl should be searched neither in $path nor in
 #     $fpath, since it's not supposed to be run by the user. Instead, it should
@@ -212,13 +212,19 @@ _svk_commands() {
 
 (( $+functions[_svk_depotpaths] )) ||
 _svk_depotpaths() {
-  local expl
-  if [[ -prefix *: ]]; then
-    _urls
+  # use svk-complete.pl if available
+  if [[ -x $_svk_complete_pl ]]; then
+    _svk_complete_pl_call
+  # else, fallback to rudimentary completion
   else
-    compset -S '[^:]*'
-    _wanted depotpath-schemas expl 'depotpath schema' compadd -S '' - \
-      // http:// https:// svn:// svn+ssh://
+    local expl
+    if [[ -prefix *: ]]; then
+      _urls
+    else
+      compset -S '[^:]*'
+      _wanted depotpath-schemas expl 'depotpath schema' compadd -S '' - \
+	// http:// https:// svn:// svn+ssh://
+    fi
   fi
 }
 
