@@ -20,13 +20,15 @@
 # | NOTES
 # `----
 #
-#   - SVN version: $Id: _svk 8 2006-01-06 20:17:47Z intrigeri $
+#   - SVN version: $Id: _svk 9 2006-01-06 20:17:55Z intrigeri $
 #   - Tested on Debian GNU/Linux with SVK 1.06. Should work with SVK 1.04 too.
 #   - Every svk / svk-complete.pl call takes time, since they are Perl programs.
 #     That's why they are avoided when possible: performance optimization.
 #   - The following commands' completion is complete:
 #     add, cat, cleanup, commit, delete, help, info, list, propdel, propedit,
 #     propget, proplist, propset, resolved, revert, status, update.
+#   - The commands list is hard-coded, but their options are found at runtime
+#     with 'svk help'.
 #
 # ,----
 # | TODO
