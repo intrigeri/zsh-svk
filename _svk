@@ -20,12 +20,10 @@
 # | NOTES
 # `----
 #
-#   - SVN version: $Id: _svk 4 2006-01-06 20:17:12Z intrigeri $
+#   - SVN version: $Id: _svk 7 2006-01-06 20:17:38Z intrigeri $
 #   - Tested on Debian GNU/Linux with SVK 1.06. Should work with SVK 1.04 too.
-#   - Every svk call takes time, since SVK is a Perl program. That's why tons of
-#     performance optimization is needed here. That's why (among various other
-#     reasons) this code is ugly. That's why it will become uglier and uglier...
-#     but faster and faster.
+#   - Every svk / svk-complete.pl call takes time, since they are Perl programs.
+#     That's why they are avoided when possible: performance optimization.
 #   - The following commands' completion is complete:
 #     add, cat, cleanup, commit, delete, help, info, list, propdel, propedit,
 #     propget, proplist, propset, resolved, revert, status, update.
@@ -34,8 +32,15 @@
 # | TODO
 # `----
 #
-#   - The depotpath completion has to be written. Some caching system is needed.
+#   - The depotpath completion has to be written, using svk-complete.pl. There
+#     still should be minimal support for the case where svk-complete.pl can not
+#     be found.
 #   - Enhance the completion for the commands not listed above in the NOTES.
+#   - To be clean, svk-complete.pl should be searched neither in $path nor in
+#     $fpath, since it's not supposed to be run by the user. Instead, it should
+#     live in a "lib" directory, somewhere.
+#   - The options completion should actually be avoided if $current begins with
+#     a dash, not if $words[2] begins with a dash.
 #     
 
 ###
@@ -48,11 +53,14 @@ _svk () {
   local curcontext="$curcontext" state line expl ret=1 nomore=1
 
   # global variables
-  (( $+_cache_svk_syntax_initialized )) || typeset -g _cache_svk_syntax_initialized
-  (( $+_cache_svk_list_patches_initialized )) || typeset -g _cache_svk_list_patches_initialized
+  (( $+_cache_svk_syntax_initialized )) || \
+    typeset -g _cache_svk_syntax_initialized
+  (( $+_cache_svk_list_patches_initialized )) || \
+    typeset -g _cache_svk_list_patches_initialized
   (( $+_cache_svk_options )) || typeset -gHA _cache_svk_options
 
   # init
+  (( $+_svk_complete_pl )) || _svk_locate_svk_complete_pl
   _svk_cache_syntax
 
   case "$words[2]" in
@@ -304,6 +312,29 @@ _svk_cache_list_patches() {
     _cache_svk_list_patches=(${$(svk patch --list)%@*})
     _cache_svk_list_patches_initialized=true
   fi
+}
+
+###
+### Misc functions
+###
+
+(( $+functions[_svk_locate_svk_complete_pl] )) ||
+_svk_locate_svk_complete_pl() {
+  typeset -g _svk_complete_pl
+  local dir
+  for dir in $fpath; do
+    if [[ -x $dir/svk-complete.pl ]]; then
+      _svk_complete_pl=$dir/svk-complete.pl
+      return 0
+    fi
+  done
+  for dir in $path; do
+    if [[ -x $dir/svk-complete.pl ]]; then
+      _svk_complete_pl=$dir/svk-complete.pl
+      return 0
+    fi
+  done
+  return 1
 }
 
 ###
