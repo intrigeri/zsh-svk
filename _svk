@@ -20,7 +20,7 @@
 # | NOTES
 # `----
 #
-#   - SVN version: $Id: _svk 9 2006-01-06 20:17:55Z intrigeri $
+#   - SVN version: $Id: _svk 10 2006-01-06 20:18:04Z intrigeri $
 #   - Tested on Debian GNU/Linux with SVK 1.06. Should work with SVK 1.04 too.
 #   - Every svk / svk-complete.pl call takes time, since they are Perl programs.
 #     That's why they are avoided when possible: performance optimization.
@@ -202,7 +202,7 @@ _svk () {
 }
 
 ###
-### completion functions
+### Completion functions
 ###
 
 (( $+functions[_svk_commands] )) ||
@@ -243,7 +243,7 @@ _svk_list_patches() {
 }
 
 ###
-### cache functions
+### Cache functions
 ###
 
 (( $+functions[_svk_cache_syntax] )) ||
@@ -337,8 +337,14 @@ _svk_locate_svk_complete_pl() {
   return 1
 }
 
+(( $+functions[_svk_complete_pl_call] )) ||
+_svk_complete_pl_call() {
+  export BUFFER CURSOR SHELL=zsh
+  compadd -- ${(f)"${(ps:\r:)$(perl $_svk_complete_pl svk $words[$CURRENT] '' | sed 's/ *$//')}"}
+}
+
 ###
-### main function call
+### Main function call
 ###
 
 _svk "$@"
