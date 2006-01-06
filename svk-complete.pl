@@ -22,6 +22,7 @@ sub rebless
 	my $self = shift;
 	my $shell = $ENV{'SHELL'} || 'bash';
 	$shell =~ s/^.*[\\\/]//;
+	if( $shell eq 'zsh-beta' ) { $shell = 'zsh' };
 	$shell = ucfirst $shell;
 	my $class = 'Shell::Complete::'. $shell;
 	# eval "require $class";
