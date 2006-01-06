@@ -20,8 +20,8 @@
 # | NOTES
 # `----
 #
-#   - SVN version: $Id: _svk 2 2006-01-01 19:09:35Z intrigeri $
-#   - Tested on Debian GNU/Linux with SVK 1.04.
+#   - SVN version: $Id: _svk 3 2006-01-06 20:17:03Z intrigeri $
+#   - Tested on Debian GNU/Linux with SVK 1.06. Should work with SVK 1.04 too.
 #   - Every svk call takes time, since SVK is a Perl program. That's why tons of
 #     performance optimization is needed here. That's why (among various other
 #     reasons) this code is ugly. That's why it will become uglier and uglier...
@@ -34,15 +34,28 @@
 # | TODO
 # `----
 #
-#   - Cache commands options in an global associative array. When SVK will be
-#     an old program in maintenance mode, we'll be able to hard-code them here.
 #   - The depotpath completion has to be written. Some caching system is needed.
 #   - Enhance the completion for the commands not listed above in the NOTES.
+#   - Use 'svk help' to get command options only if the argument begins with a
+#     dash (-).
 #     
 
+###
+### Main completion function
+###
+
 _svk () {
+
+  # local variables
   local curcontext="$curcontext" state line expl ret=1 nomore=1
-  typeset -gH _cache_svk_list_patches_initialized
+
+  # global variables
+  (( $+_cache_svk_syntax_initialized )) || typeset -g _cache_svk_syntax_initialized
+  (( $+_cache_svk_list_patches_initialized )) || typeset -g _cache_svk_list_patches_initialized
+  (( $+_cache_svk_options )) || typeset -gHA _cache_svk_options
+
+  # init
+  _svk_cache_syntax
 
   case "$words[2]" in
     patch)
@@ -72,62 +85,6 @@ _svk () {
       ;;
   esac
 
-  if [[ -n $state ]] && (( ! $+_svk_cmds )); then
-    typeset -gHA _svk_cmds
-    _svk_cmds=(
-      add ':add:'
-      admin ':admin:'
-      annotate ':annotate:ann:blame:praise:'
-      cat ':cat:'
-      checkout ':checkout:co:'
-      cleanup ':cleanup:'
-      cmerge ':cmerge:cm:'
-      commit ':commit:ci:'
-      copy ':copy:cp:'
-      delete ':delete:del:remove:rm:'
-      depotmap ':depotmap:depot:'
-      describe ':describe:desc:'
-      diff ':diff:di:'
-      help ':help:h:'
-      import ':import:'
-      info ':info:'
-      list ':list:ls:'
-      log ':log:'
-      merge ':merge:'
-      mirror ':mirror:mi:'
-      mkdir ':mkdir:'
-      move ':move:mv:ren:rename:'
-      patch ':patch:'
-      propdel ':propdel:pd:pdel:'
-      propedit ':propedit:pe:pedit:'
-      propget ':propget:pg:pget:'
-      proplist ':proplist:pl:plist:'
-      propset ':propset:ps:pset:'
-      pull ':pull:'
-      push ':push:'
-      resolved ':resolved:'
-      revert ':revert:'
-      smerge ':smerge:sm:'
-      status ':status:st:stat:'
-      switch ':switch:sw:'
-      sync ':sync:sy:'
-      update ':update:up:'
-      verify ':verify:'
-    )
-  fi
-
-  if [[ -n $state ]] && (( ! $+_svk_patch_cmds )); then
-    typeset -gHA _svk_patch_cmds
-    _svk_patch_cmds=(
-      '--ls' ':--ls:--list:'
-      '--cat' ':--cat:--view:'
-      '--regen' ':--regen:--regenerate:'
-      '--up' ':--up:--update:'
-      '--rm' ':--rm:--delete:'
-      '--apply' ':--apply:'
-    )
-  fi
-
   case $state in
 
     cmds)
@@ -149,18 +106,19 @@ _svk () {
     args)
       local args cmd
       typeset -a args
-      cmd="${${(k)_svk_cmds[(R)*:$words[1]:*]}:-${(k)_svk_cmds[(i):$words[1]:]}}"
+      cmd="${${(k)_cache_svk_cmds[(R)*:$words[1]:*]}:-${(k)_cache_svk_cmds[(i):$words[1]:]}}"
 
       if (( $#cmd )); then
 	curcontext="${curcontext%:*:*}:svk-${cmd}:"
-
 	# avoid running 'svk help' to get options, for commands that have none.
 	# beware, future SVK releases could add options to these commands.
 	case "$cmd" in
 	  help|patch|verify)
 	    ;;
 	  *)
-          args=( ${=${${${${${${${${${${${(M)${(f)"$(svk help $cmd)"##*OPTIONS}:#* :*}%% #:*}/ arg/:arg:}/ ARG/:arg:}/ LEVEL/:level:}/ REV/:rev:}/ HOST/:host:}/ MESSAGE/:message:}/ FILENAME/:filename:}/ ENC/:enc:}/ NAME/:name:}/(#b)-([[:alpha:]]) \[--([a-z-]##)\](:(arg|level|rev|host|message|filename|enc|name):)#/(--$match[2])-$match[1]$match[3] (-$match[1])--$match[2]$match[3]} )
+	    (( $+_cache_svk_options[$cmd] )) ||
+	      _cache_svk_options[$cmd]=${=${${${${${${${${${${${(M)${(f)"$(svk help $cmd)"##*OPTIONS}:#* :*}%% #:*}/ arg/:arg:}/ ARG/:arg:}/ LEVEL/:level:}/ REV/:rev:}/ HOST/:host:}/ MESSAGE/:message:}/ FILENAME/:filename:}/ ENC/:enc:}/ NAME/:name:}/(#b)-([[:alpha:]]) \[--([a-z-]##)\](:(arg|level|rev|host|message|filename|enc|name):)#/(--$match[2])-$match[1]$match[3] (-$match[1])--$match[2]$match[3]}
+	    args=( ${=_cache_svk_options[$cmd]} )
 	    ;;
 	esac
 
@@ -181,7 +139,7 @@ _svk () {
 	    args+=('*: : _alternative "directories:directory:_directories" "depotpaths:DEPOTPATH:_svk_depotpaths"')
 	    ;;
 	  patch)
-            patch_cmd="${${(k)_svk_patch_cmds[(R)*:$words[2]:*]}:-${(k)_svk_patch_cmds[(i):$words[2]:]}}"
+            patch_cmd="${${(k)_cache_svk_patch_cmds[(R)*:$words[2]:*]}:-${(k)_cache_svk_patch_cmds[(i):$words[2]:]}}"
 	    [[ "$patch_cmd" = '--ls' ]] || _svk_cache_list_patches
 	    case "$patch_cmd" in
 	      --ls)
@@ -229,11 +187,14 @@ _svk () {
   return ret
 }
 
+###
+### completion functions
+###
+
 (( $+functions[_svk_commands] )) ||
 _svk_commands() {
-  compadd "$@" -k _svk_cmds || compadd "$@" ${(s.:.)_svk_cmds}
+  compadd "$@" -k _cache_svk_cmds || compadd "$@" ${(s.:.)_cache_svk_cmds}
 }
-
 
 (( $+functions[_svk_depotpaths] )) ||
 _svk_depotpaths() {
@@ -258,7 +219,76 @@ _svk_properties_names() {
 
 (( $+functions[_svk_patch_commands] )) ||
 _svk_patch_commands() {
-  compadd "$@" -k _svk_patch_cmds || compadd "$@" ${(s.:.)_svk_patch_cmds}
+  compadd "$@" -k _cache_svk_patch_cmds || compadd "$@" ${(s.:.)_cache_svk_patch_cmds}
+}
+
+(( $+functions[_svk_list_patches] )) ||
+_svk_list_patches() {
+  local expl
+  _wanted patches expl 'patch' compadd -S '' $_cache_svk_list_patches[@]
+}
+
+###
+### cache functions
+###
+
+(( $+functions[_svk_cache_syntax] )) ||
+_svk_cache_syntax() {
+  if [[ "$_cache_svk_syntax" != true ]]; then
+    # commands
+    typeset -gHA _cache_svk_cmds
+    _cache_svk_cmds=(
+      add ':add:'
+      admin ':admin:'
+      annotate ':annotate:ann:blame:praise:'
+      cat ':cat:'
+      checkout ':checkout:co:'
+      cleanup ':cleanup:'
+      cmerge ':cmerge:cm:'
+      commit ':commit:ci:'
+      copy ':copy:cp:'
+      delete ':delete:del:remove:rm:'
+      depotmap ':depotmap:depot:'
+      describe ':describe:desc:'
+      diff ':diff:di:'
+      help ':help:h:'
+      import ':import:'
+      info ':info:'
+      list ':list:ls:'
+      log ':log:'
+      merge ':merge:'
+      mirror ':mirror:mi:'
+      mkdir ':mkdir:'
+      move ':move:mv:ren:rename:'
+      patch ':patch:'
+      propdel ':propdel:pd:pdel:'
+      propedit ':propedit:pe:pedit:'
+      propget ':propget:pg:pget:'
+      proplist ':proplist:pl:plist:'
+      propset ':propset:ps:pset:'
+      pull ':pull:'
+      push ':push:'
+      resolved ':resolved:'
+      revert ':revert:'
+      smerge ':smerge:sm:'
+      status ':status:st:stat:'
+      switch ':switch:sw:'
+      sync ':sync:sy:'
+      update ':update:up:'
+      verify ':verify:'
+    )
+    # patch commands
+    typeset -gHA _cache_svk_patch_cmds
+    _cache_svk_patch_cmds=(
+      '--ls' ':--ls:--list:'
+      '--cat' ':--cat:--view:'
+      '--regen' ':--regen:--regenerate:'
+      '--up' ':--up:--update:'
+      '--rm' ':--rm:--delete:'
+      '--apply' ':--apply:'
+    )
+    _cache_svk_syntax_initialized=true
+  fi
 }
 
 (( $+functions[_svk_cache_list_patches] )) ||
@@ -270,19 +300,15 @@ _svk_cache_list_patches() {
   fi
 }
 
-(( $+functions[_svk_list_patches] )) ||
-_svk_list_patches() {
-  local expl
-  _wanted patches expl 'patch' compadd -S '' $_cache_svk_list_patches[@]
-}
-
-# # FIXME
-# (( $+functions[_svk_listfiles] )) ||
-# _svk_listfiles() {
-#    set -A reply $(svk ls -f `echo $1 | perl -lpe 's/[^\/]+$//'` )
-# }
+###
+### main function call
+###
 
 _svk "$@"
+
+###
+### Emacs variables
+###
 
 # Local Variables:
 # mode:sh
