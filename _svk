@@ -20,7 +20,7 @@
 # | NOTES
 # `----
 #
-#   - SVN version: $Id: _svk 11 2006-01-06 20:18:13Z intrigeri $
+#   - SVN version: $Id: _svk 12 2006-01-16 21:03:18Z intrigeri $
 #   - Tested on Debian GNU/Linux with SVK 1.06. Should work with SVK 1.04 too.
 #   - Every svk / svk-complete.pl call takes time, since they are Perl programs.
 #     That's why they are avoided when possible: performance optimization.
@@ -50,7 +50,8 @@
 _svk () {
 
   # local variables
-  local curcontext="$curcontext" state line expl ret=1 nomore=1
+  local curcontext="$curcontext" state line expl ret=1
+  local nomore=1 # 0 means "no additional argument should be given"
 
   # global variables
   (( $+_cache_svk_syntax_initialized )) || \
@@ -117,12 +118,11 @@ _svk () {
       if (( $#cmd )); then
 	curcontext="${curcontext%:*:*}:svk-${cmd}:"
 
-	### complete $cmd options if the current argument begins with a dash (-)
+	### if and only if the current arg. begins with a dash, complete options
 	local word="$words[$CURRENT]"
 	if [[ "$word[1]" = '-' ]]; then
 	  case "$cmd" in
-	    # avoid running 'svk help' once for commands that have no options.
-	    # beware, future SVK releases could add options to these commands.
+	    # avoid running 'svk help' once for commands that have no options
 	    help|patch|verify)
 	      ;;
 	    *)
