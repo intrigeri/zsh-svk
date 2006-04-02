@@ -1,6 +1,6 @@
 #compdef svk
 
-#  Copyright (C) 2005 intrigeri@boum.org - property is theft !
+#  Copyright (C) 2005-2006 intrigeri@boum.org - property is theft !
 #
 #  This program is free software; you can redistribute it and/or modify
 #  it under the terms of the GNU General Public License as published by
@@ -20,7 +20,8 @@
 # | NOTES
 # `----
 #
-#   - SVN version: $Id: _svk 12 2006-01-16 21:03:18Z intrigeri $
+#   - SVN version: $Id: _svk 13 2006-04-02 21:57:51Z intrigeri $
+#   - $URL: https://intrigeri.boum.org/svn/pub/_svk $
 #   - Tested on Debian GNU/Linux with SVK 1.06. Should work with SVK 1.04 too.
 #   - Every svk / svk-complete.pl call takes time, since they are Perl programs.
 #     That's why they are avoided when possible: performance optimization.
