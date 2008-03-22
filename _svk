@@ -20,8 +20,7 @@
 # | NOTES
 # `----
 #
-#   - SVN version: $Id: _svk 13 2006-04-02 21:57:51Z intrigeri $
-#   - $URL: https://intrigeri.boum.org/svn/pub/_svk $
+#   - URL: darcs get --partial https://gaffer.boum.org/darcs/pub/zsh-svk
 #   - Tested on Debian GNU/Linux with SVK 1.06. Should work with SVK 1.04 too.
 #   - Every svk / svk-complete.pl call takes time, since they are Perl programs.
 #     That's why they are avoided when possible: performance optimization.
