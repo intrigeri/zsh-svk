@@ -328,14 +328,8 @@ _svk_cache_list_patches() {
 _svk_locate_svk_complete_pl() {
   typeset -g _svk_complete_pl
   local dir
-  for dir in $fpath; do
-    if [[ -x $dir/svk-complete.pl ]]; then
-      _svk_complete_pl=$dir/svk-complete.pl
-      return 0
-    fi
-  done
-  for dir in $path; do
-    if [[ -x $dir/svk-complete.pl ]]; then
+  for dir in $fpath $path; do
+    if [[ -r $dir/svk-complete.pl ]]; then
       _svk_complete_pl=$dir/svk-complete.pl
       return 0
     fi
