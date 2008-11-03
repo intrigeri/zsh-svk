@@ -20,7 +20,7 @@
 # | NOTES
 # `----
 #
-#   - URL: darcs get --partial https://gaffer.boum.org/darcs/pub/zsh-svk
+#   - URL: git clone git://gaffer.ptitcanardnoir.org/zsh-svk.git
 #   - Tested on Debian GNU/Linux with SVK 1.06. Should work with SVK 1.04 too.
 #   - Every svk / svk-complete.pl call takes time, since they are Perl programs.
 #     That's why they are avoided when possible: performance optimization.
